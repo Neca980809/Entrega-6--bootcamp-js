@@ -1,26 +1,40 @@
+const serverURL="https://696d9e3bd7bacd2dd7141dd5.mockapi.io/contactos/contacto";
 
 
 let usuarios =[
-    {
-        id:1,
-        nombre:"Nick Esteban Cohecha Arango",
-        email:"nickesteban100@gmail.com",
-        telefono:3124588800,
-        fechaNacimiento:"1998-08-09"
-    },{
-        id:2,
-        nombre:"Liliana Arango Orduz",
-        email:"lilianaarangoorduz@gmail.com",
-        telefono:3107608784,
-        fechaNacimiento:"1976-05-19"
-    },{
-        id:3,
-        nombre:"Camilo Humberto Cohecha Torres",
-        email:"camilocohechagmail.com",
-        telefono:3133834939,
-        fechaNacimiento:"1969-10-16"
-    }
+//     {
+//         id:1,
+//         nombre:"Nick Esteban Cohecha Arango",
+//         email:"nickesteban100@gmail.com",
+//         telefono:3124588800,
+//         fechaNacimiento:"1998-08-09"
+//     },{
+//         id:2,
+//         nombre:"Liliana Arango Orduz",
+//         email:"lilianaarangoorduz@gmail.com",
+//         telefono:3107608784,
+//         fechaNacimiento:"1976-05-19"
+//     },{
+//         id:3,
+//         nombre:"Camilo Humberto Cohecha Torres",
+//         email:"camilocohechagmail.com",
+//         telefono:3133834939,
+//         fechaNacimiento:"1969-10-16"
+//     }
 ];
+
+obtenerContactos();
+
+async function obtenerContactos() {
+  try {
+    const respuesta = await axios.get(serverURL);
+    usuarios=respuesta.data;
+  } catch (error) {
+    console.error("el error es",error);
+  }
+  renderizarUsuarios();
+}
+
 
 const agregarElementos=document.getElementById("agregarElementos");
 const formulario = document.getElementById("formulario");
@@ -28,7 +42,7 @@ const formulario = document.getElementById("formulario");
 let esEditar=false;
 let numeroId=0;
 
-renderizarUsuarios();
+
 function renderizarUsuarios(){
     agregarElementos.textContent="";
     for (let usuario of usuarios){
@@ -59,69 +73,89 @@ function renderizarUsuarios(){
     }
 };
 
+async function agregarContacto(nuevoContacto){
+    try{
+        await axios.post(serverURL,nuevoContacto);
+        Swal.fire({
+            title: "Usuario creado con exito",
+            icon: "success",
+            draggable: true
+        });
+        obtenerContactos();
+    }catch (error){
+        console.error("Error al agregar usuario: ",error);
+    }
+};
+async function editarContacto(numeroId,contactoEditado){
+    try{
+        await axios.put(`${serverURL}/${numeroId}`,contactoEditado);
+        Swal.fire({
+            title: "Usuario editado con exito",
+            icon: "success",
+            draggable: true
+        });
+        obtenerContactos();
+    }catch(error){
+        console.error("Error al editar usuario: ",error);
+    };
+}
+
 formulario.addEventListener("submit", function (event) {
     event.preventDefault(); 
     const elementosFormulario = event.target.elements;
 
     if(esEditar==false){
         const nuevoUsuario ={
-        id:Date.now(),
         nombre:elementosFormulario.nombre.value,
         email:elementosFormulario.email.value,
         telefono:elementosFormulario.telefono.value,
         fechaNacimiento:elementosFormulario.fechaNacimiento.value,
         };
         event.target.reset();
-        usuarios.push(nuevoUsuario);
-        Swal.fire({
-            title: "Usuario creado con exito",
-            icon: "success",
-            draggable: true
-        });
+        agregarContacto(nuevoUsuario);
+       
     };
     if(esEditar==true){
         esEditar=false;
-        for(const usuario of usuarios){
-            if(usuario.id==numeroId){
-                usuario.nombre=elementosFormulario.nombre.value;
-                usuario.email=elementosFormulario.email.value,
-                usuario.telefono=elementosFormulario.telefono.value,
-                usuario.fechaNacimiento=elementosFormulario.fechaNacimiento.value;
-
-                event.target.reset();
-                numeroId=0;
-                break;
-            };
+        const usuarioEditado={
+            nombre:elementosFormulario.nombre.value,
+            email:elementosFormulario.email.value,
+            telefono:elementosFormulario.telefono.value,
+            fechaNacimiento:elementosFormulario.fechaNacimiento.value,
         };
+        editarContacto(numeroId,usuarioEditado);
+        event.target.reset();
+        numeroId=0;
         document.getElementById("botonSubmit").textContent="Agregar Contacto";
+    };
+    
+    
+});
+async function elimiarContacto(numeroId){
+    try{
+        await axios.delete(`${serverURL}/${numeroId}`);
         Swal.fire({
-            title: "Usuario editado con exito",
+            title: "Usuario eliminado con exito",
             icon: "success",
             draggable: true
         });
-    };
-    
-    renderizarUsuarios();
-});
+        obtenerContactos();
+    }catch(error){console.error("Error al eliminar Usuario ",error)};
+}
 
 function eliminar(ids){
     const confirmar = confirm("¿Estás seguro de que deseas eliminar esta tarea?");
     if(confirmar){
-        const indice = usuarios.findIndex((usuario) => {
-        if (usuario.id === ids) {
-            return true;
-        }
+        // const indice = usuarios.findIndex((usuario) => {
+        // if (usuario.id === ids) {
+        //     return true;
+        // }
 
-        return false;
-        });
-        usuarios.splice(indice, 1);
+        // return false;
+        // // });
+        // usuarios.splice(indice, 1);
+        elimiarContacto(ids);
     }
-    Swal.fire({
-        title: "Usuario eliminado con exito",
-        icon: "success",
-        draggable: true
-    });
-    renderizarUsuarios();
 };
 
 function editar(ids){
